@@ -1,0 +1,19 @@
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Runtime data: never commit chat history, shared files or logs
+data/
+uploads/
+logs/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local-only documentation (not pushed)
+PROJECT_DOCUMENTATION.md

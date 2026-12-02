@@ -1,0 +1,260 @@
+{% macro icon(name) -%}
+<svg class="icon" aria-hidden="true"><use href="{{ url_for('static', filename='icons/icons.svg') }}#{{ name }}"></use></svg>
+{%- endmacro %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <meta name="theme-color" content="#f7f7f6">
+    <title>LINKUP – Offline LAN Messenger</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='icons/logo.svg') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body data-max-file-mb="{{ config.MAX_FILE_SIZE_MB }}"
+      data-max-message="{{ config.MAX_MESSAGE_LENGTH }}"
+      data-extensions="{{ config.EXTENSION_CATEGORY | list | join(',') }}">
+
+<!-- ======================= SCREEN 1: WELCOME / JOIN ======================= -->
+<main id="join-screen" class="join-screen">
+    <header class="join-header">
+        <span class="brand-mark">
+            <img src="{{ url_for('static', filename='icons/logo.svg') }}" alt="" width="30" height="30">
+            <span class="wordmark">Linkup</span>
+        </span>
+        <p class="status-pill connecting connection-status" role="status">
+            <span class="dot"></span><span class="status-text">Connecting…</span>
+        </p>
+    </header>
+
+    <section class="join-hero">
+        <p class="join-tag">Works without internet</p>
+        <h1>Your local network.<br>Your private chat.</h1>
+        <p class="join-description">Chat and share files with everyone on your Wi-Fi.<br>No internet needed.</p>
+
+        <form id="join-form" class="join-form" autocomplete="off" novalidate>
+            <input id="username-input" type="text" maxlength="{{ config.MAX_USERNAME_LENGTH }}"
+                   placeholder="Enter your name" aria-label="Your name" autofocus>
+            <button id="join-button" type="submit" class="button primary" disabled>Join network</button>
+        </form>
+        <p id="join-error" class="form-error" role="alert"></p>
+    </section>
+
+    <footer class="join-note">Messages are not encrypted. Use trusted networks only.</footer>
+    <div class="glow" aria-hidden="true"></div>
+</main>
+
+<!-- ======================= SCREEN 2: DASHBOARD ======================= -->
+<div id="app" class="app hidden">
+
+    <!-- Left sidebar -->
+    <aside id="sidebar" class="sidebar" aria-label="Navigation">
+        <div class="brand">
+            <img src="{{ url_for('static', filename='icons/logo.svg') }}" alt="" width="34" height="34">
+            <span class="wordmark">LINKUP</span>
+        </div>
+
+        <button type="button" class="network-status open-network" title="Network information">
+            <span class="status-pill connecting connection-status" role="status">
+                <span class="dot"></span><span class="status-text">Connecting…</span>
+            </span>
+            <span class="network-address"></span>
+            <span class="device-count">{{ icon('users') }} <b class="online-count">0</b> devices online</span>
+        </button>
+
+        <nav class="nav">
+            <button type="button" class="nav-item active" data-view="chat">{{ icon('chat') }} Group Chat
+                <span id="unread-badge" class="badge hidden">0</span></button>
+            <button type="button" id="users-nav" class="nav-item">{{ icon('users') }} Online Users
+                <span class="badge soft online-count">0</span></button>
+            <button type="button" class="nav-item" data-view="share">{{ icon('share') }} File Sharing</button>
+            <button type="button" class="nav-item" data-view="files">{{ icon('folder') }} Shared Files</button>
+            <button type="button" id="settings-button" class="nav-item">{{ icon('settings') }} Settings</button>
+        </nav>
+
+        <div class="profile">
+            <span id="profile-avatar" class="avatar" data-avatar="violet">?</span>
+            <div class="profile-text">
+                <strong id="profile-name"></strong>
+                <span class="online-line"><i class="dot"></i> Online</span>
+            </div>
+            <button type="button" id="leave-button" class="icon-button" title="Leave the network" aria-label="Leave the network">{{ icon('logout') }}</button>
+        </div>
+    </aside>
+    <div id="scrim" class="scrim hidden"></div>
+
+    <!-- Middle -->
+    <main class="main">
+        <header class="topbar">
+            <button type="button" id="menu-button" class="icon-button only-narrow" aria-label="Open menu">{{ icon('menu') }}</button>
+            <div class="topbar-title">
+                <h1 id="view-title">Group Chat</h1>
+                <p><span class="online-count">0</span> online · everyone on this network</p>
+            </div>
+            <span class="status-pill connecting connection-status only-narrow" role="status">
+                <span class="dot"></span><span class="status-text">Connecting…</span>
+            </span>
+            <button type="button" id="search-button" class="icon-button" title="Search messages" aria-label="Search messages">{{ icon('search') }}</button>
+            <button type="button" id="clear-button" class="icon-button" title="Clear my chat view" aria-label="Clear my chat view">{{ icon('trash') }}</button>
+            <button type="button" class="icon-button open-network" title="Network information" aria-label="Network information">{{ icon('info') }}</button>
+            <button type="button" id="panel-button" class="icon-button" title="Show or hide people panel" aria-label="Show or hide people panel">{{ icon('users') }}</button>
+        </header>
+
+        <!-- View: group chat -->
+        <section id="view-chat" class="view chat-view">
+            <div id="search-panel" class="search-panel hidden">
+                <div class="search-row">
+                    {{ icon('search') }}
+                    <input id="search-input" type="search" maxlength="100" placeholder="Search messages and file names…">
+                    <button type="button" id="search-close" class="icon-button" aria-label="Close search">{{ icon('close') }}</button>
+                </div>
+                <p id="search-status" class="muted"></p>
+                <ul id="search-results" class="search-results"></ul>
+            </div>
+
+            <div class="messages-wrap">
+                <div id="messages" class="messages" aria-live="polite">
+                    <button type="button" id="load-older" class="button subtle small hidden">Load older messages</button>
+                    <div id="empty-chat" class="empty-state">
+                        {{ icon('chat') }}
+                        <p><strong>No messages yet</strong></p>
+                        <p class="muted">Say hello, or drag a file anywhere into this window.</p>
+                    </div>
+                    <div id="timeline" class="timeline"></div>
+                </div>
+                <button type="button" id="jump-latest" class="jump-latest hidden">{{ icon('down') }} New messages</button>
+            </div>
+
+            <div id="typing-indicator" class="typing-indicator" aria-live="polite">
+                <span class="typing-dots"><i></i><i></i><i></i></span>
+                <span id="typing-text"></span>
+            </div>
+
+            <div class="composer-area">
+                <div id="reply-bar" class="reply-bar hidden">
+                    {{ icon('reply') }}
+                    <div class="reply-bar-text">
+                        <strong id="reply-name"></strong>
+                        <span id="reply-preview"></span>
+                    </div>
+                    <button type="button" id="reply-cancel" class="icon-button" aria-label="Cancel reply">{{ icon('close') }}</button>
+                </div>
+
+                <ul id="upload-list" class="upload-list"></ul>
+                <ul id="pending-files" class="pending-files"></ul>
+
+                <div id="emoji-picker" class="emoji-picker hidden" role="menu" aria-label="Emoji"></div>
+
+                <form id="message-form" class="composer" autocomplete="off">
+                    <button type="button" id="attach-button" class="icon-button" title="Attach files" aria-label="Attach files">{{ icon('paperclip') }}</button>
+                    <button type="button" id="emoji-button" class="icon-button" title="Emoji" aria-label="Emoji">{{ icon('smile') }}</button>
+                    <textarea id="message-input" rows="1" maxlength="{{ config.MAX_MESSAGE_LENGTH }}"
+                              placeholder="Message everyone…" aria-label="Message"></textarea>
+                    <span id="char-count" class="char-count"></span>
+                    <button type="submit" id="send-button" class="button primary send" aria-label="Send">{{ icon('send') }}</button>
+                </form>
+                <p class="composer-hint muted">Enter to send · Shift + Enter for a new line</p>
+            </div>
+        </section>
+
+        <!-- View: file sharing -->
+        <section id="view-share" class="view page-view hidden">
+            <button type="button" id="share-dropzone" class="dropzone">
+                {{ icon('share') }}
+                <strong>Drop files here or click to choose</strong>
+                <span class="muted">Up to {{ config.MAX_FILE_SIZE_MB }} MB per file. Everyone online can download them.</span>
+            </button>
+            <p class="muted allowed-types">Allowed types:
+                {{ config.EXTENSION_CATEGORY | list | join(', ') }}</p>
+            <p class="muted">Chosen files appear in the Group Chat, where you press Send to share them.</p>
+        </section>
+
+        <!-- View: shared files -->
+        <section id="view-files" class="view page-view hidden">
+            <div class="files-toolbar">
+                <input id="files-search" class="text-input" type="search" maxlength="100" placeholder="Search files by name…">
+                <select id="files-filter" class="text-input" aria-label="Filter by file type">
+                    <option value="">All types</option>
+                    {% for category in config.FILE_CATEGORIES %}
+                    <option value="{{ category }}">{{ category | capitalize }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <p id="files-status" class="muted"></p>
+            <div id="files-grid" class="files-grid"></div>
+        </section>
+
+        <div id="drop-overlay" class="drop-overlay hidden">
+            <div>{{ icon('share') }}<strong>Drop to attach</strong></div>
+        </div>
+    </main>
+
+    <!-- Right panel (collapsible) -->
+    <aside id="panel" class="panel" aria-label="People and files">
+        <div class="panel-head">
+            <h2 class="section-title">Connected users — <span class="online-count">0</span></h2>
+            <button type="button" id="panel-close" class="icon-button" aria-label="Hide panel">{{ icon('close') }}</button>
+        </div>
+        <ul id="panel-users" class="user-list"></ul>
+
+        <h2 class="section-title">Recently shared <span id="file-total" class="muted"></span></h2>
+        <ul id="recent-files" class="recent-files"></ul>
+        <button type="button" class="button subtle small" data-view="files">View all files</button>
+    </aside>
+</div>
+
+<input id="file-input" type="file" multiple class="hidden">
+
+<!-- Network information -->
+<dialog id="network-dialog" class="dialog">
+    <h2>{{ icon('wifi') }} Network information</h2>
+    <dl class="info-list">
+        <dt>Server IP</dt><dd id="info-ip">–</dd>
+        <dt>Server port</dt><dd id="info-port">–</dd>
+        <dt>Users online</dt><dd id="info-users">–</dd>
+        <dt>Application status</dt><dd id="info-status">–</dd>
+        <dt>Mode</dt><dd id="info-mode">–</dd>
+        <dt>Your connection</dt><dd id="info-transport">–</dd>
+    </dl>
+    <p class="field-label">Teammates on the same Wi-Fi can join at</p>
+    <div class="share-url">
+        <code id="info-url">–</code>
+        <button type="button" id="copy-url" class="button subtle small">Copy</button>
+    </div>
+    <form method="dialog"><button class="button primary wide">Close</button></form>
+</dialog>
+
+<!-- Settings -->
+<dialog id="settings-dialog" class="dialog">
+    <h2>{{ icon('settings') }} Settings</h2>
+    <label class="setting">
+        <span><strong>Enter sends the message</strong><span class="muted">Shift + Enter always adds a new line</span></span>
+        <input type="checkbox" id="setting-enter">
+    </label>
+    <div class="setting">
+        <span><strong>Cleared chat view</strong><span class="muted">Show messages you cleared from your screen</span></span>
+        <button type="button" id="restore-button" class="button subtle small">Restore</button>
+    </div>
+    <p class="muted">Maximum file size: {{ config.MAX_FILE_SIZE_MB }} MB. Messages are not end-to-end
+        encrypted; use LINKUP on trusted networks only.</p>
+    <form method="dialog"><button class="button primary wide">Done</button></form>
+</dialog>
+
+<!-- Confirmation -->
+<dialog id="confirm-dialog" class="dialog">
+    <h2 id="confirm-title"></h2>
+    <p id="confirm-text"></p>
+    <form method="dialog" class="dialog-actions">
+        <button class="button subtle" value="cancel">Cancel</button>
+        <button class="button primary" value="ok" id="confirm-ok">OK</button>
+    </form>
+</dialog>
+
+<div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+
+<!-- Both scripts are served by OUR server. No CDN, no internet. -->
+<script src="{{ url_for('static', filename='js/socket.io.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
